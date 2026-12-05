@@ -3,9 +3,9 @@
 (function () {
   'use strict';
   var d = document;
-  // er.kiwi-ai.uk／pages.dev 的上一層就是急診小工具入口；github.io 版入口在 /ed-tools/
-  var hub = d.querySelector('.ui-nav .ui-hub');
-  if (hub && location.hostname.endsWith('github.io')) hub.href = '/ed-tools/';
+  // 頁首回首頁連結：er.kiwi-ai.uk／pages.dev 的上一層就是急診臨床小工具入口；github.io 版入口在 /ed-tools/
+  var back = d.getElementById('back-home');
+  if (back && location.hostname.endsWith('github.io')) back.href = '/ed-tools/';
   // 分科列：手機上把目前分科捲進視野（用 scrollLeft，不帶動整頁垂直捲動），並依可滑方向加邊緣淡出
   var nav = d.querySelector('.ui-nav');
   if (nav) {

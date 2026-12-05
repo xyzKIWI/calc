@@ -1,13 +1,22 @@
 /* 共用介面（分科列、目錄、錨點、手機版、深色、列印）。由 tools/build-ui.js 內嵌到每個 calc-*.html；只改外觀與導覽，不碰計算。 */
 :root{--ui-accent:#174d7c;--ui-sel:rgba(23,77,124,.09);--ui-focus:#2563eb;--ui-hit:#f59e0b}
-/* 頁首文字與內容欄對齊 */
-header{padding-left:max(20px,calc((100% - 950px)/2));padding-right:max(20px,calc((100% - 950px)/2))}
+/* 頁首：全站一致的深藍漸層（不黏頂），文字左緣與內容欄對齊；--ui-cw 由 build-ui.js 依頁面模板寫入 <head> */
+body{font-size:16px}
+header{background:linear-gradient(135deg,#16395b,#1e4d77);color:#fff;padding:6px max(16px,calc((100% - var(--ui-cw,950px))/2)) 16px}
+header h1{margin:0;font-size:24px;line-height:1.35;font-weight:700;color:#fff}
+header p{margin:4px 0 0;color:#cfe3f4;font-size:.9rem;opacity:1}
+.back-home{display:inline-flex;align-items:center;min-height:44px;color:#bae6fd;font-size:.875rem;text-decoration:none}
+.back-home:hover{text-decoration:underline}
+.back-home:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px;border-radius:4px}
+@media (max-width:680px){header h1{font-size:20px}}
+/* 桌機閱讀：說明段落限制行長（不縮整個內容區、不含表格） */
+main :is(p,li,.note,.limits):not(table *){max-width:42em}
 /* 分科列 */
-.ui-nav{display:flex;gap:6px;overflow-x:auto;padding:8px max(12px,calc((100% - 950px)/2));background:var(--card);border-bottom:1px solid var(--line);scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.ui-nav{display:flex;gap:6px;overflow-x:auto;padding:8px max(12px,calc((100% - var(--ui-cw,950px))/2));background:var(--card);border-bottom:1px solid var(--line);scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 .ui-nav a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:4px 13px;border:1px solid var(--line);border-radius:22px;color:var(--ink);text-decoration:none;font-size:14px;white-space:nowrap}
 .ui-nav a:hover{border-color:var(--ui-accent)}
 .ui-nav a[aria-current=page]{background:var(--ui-accent);border-color:var(--ui-accent);color:#fff;font-weight:650}
-.ui-nav .ui-hub,.ui-nav .ui-home{font-weight:650}
+.ui-nav .ui-home{font-weight:650}
 /* 分科列還能往左／右滑時，邊緣淡出提示（ui.js 依捲動位置加 class） */
 .ui-nav.ui-more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}
 .ui-nav.ui-less{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 32px),transparent)}
@@ -41,6 +50,8 @@ main button{min-height:44px;font-size:15px;cursor:pointer}
 .opt,.option{cursor:pointer;min-height:44px;margin:8px 0}
 /* 桌機：選項列不撐滿整欄，分數靠近選項文字 */
 @media (min-width:760px){main .opt,main .option{max-width:560px}}
+/* 窄手機：選項沿用原本 15px，避免長英文選項（如 Dysarthric/intubated/…）把分數擠出畫面 */
+@media (max-width:360px){main .opt,main .option{font-size:15px}}
 /* 結果區捲進畫面時，底部留空間給左右下角的浮動鈕（46px＋距底 14px） */
 main .out,main [data-role=result]{scroll-margin-bottom:76px}
 .opt input[type=radio],.option input[type=radio]{width:18px;height:18px;flex:none;accent-color:var(--ui-accent)}
@@ -52,7 +63,6 @@ body>footer{padding-bottom:84px;max-width:980px;margin-left:auto;margin-right:au
 .ui-toast{position:fixed;left:50%;bottom:76px;z-index:100;transform:translateX(-50%);max-width:calc(100vw - 32px);background:#111827;color:#fff;padding:9px 16px;border-radius:9px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
 .ui-toast.show{opacity:1}
 body #fbPanel textarea{font-size:16px}
-@media (max-width:520px){header{padding:14px 16px}header h1{font-size:19px}header p{margin:4px 0 0;font-size:13px}}
 /* 深色模式補齊 */
 @media (prefers-color-scheme:dark){
  :root{--ui-sel:rgba(96,165,250,.14);--ui-focus:#60a5fa;--warn:#f0b35a}
@@ -66,9 +76,10 @@ body #fbPanel textarea{font-size:16px}
 }
 /* 列印：只留卡片內容 */
 @media print{
- .ui-nav,.ui-toc,.ui-count,.ui-top,.ui-toast,.ui-link,#fbBtn,#fbPanel,#search,label[for=search],main button{display:none!important}
+ .back-home,.ui-nav,.ui-toc,.ui-count,.ui-top,.ui-toast,.ui-link,#fbBtn,#fbPanel,#search,label[for=search],main button{display:none!important}
  body{background:#fff!important;color:#000!important}
  header{background:none!important;color:#000!important;padding:0 0 8px!important}
+ header h1,header p{color:#000!important}
  main section.card{break-inside:avoid;box-shadow:none!important;border-color:#999}
  body>footer{padding-bottom:0}
  main .opt,main .option{margin:3px 0;max-width:none}

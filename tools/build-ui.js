@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 'use strict';
-// 把共用介面（tools/ui/ui.css、tools/ui/ui.js、分科列）同步內嵌到 9 個 calc-*.html，
+// 把共用介面（tools/ui/ui.css、tools/ui/ui.js、分科列、頁首回首頁連結、分頁標題／圖示）同步到 9 個 calc-*.html，
 // 並更新 index.html 的全站搜尋資料。每頁仍是完整的離線單檔。
 //
 //   node tools/build-ui.js          寫入
 //   node tools/build-ui.js --check  只檢查是否同步（不同步時 exit 1）
 //
 // 本機產生器重新產生 calc-*.html 之後，跑一次這個指令即可補回介面。
-// 只動標記區塊（<!-- ui:... --> 到 <!-- /ui:... -->）；卡片、計算引擎與臨床文字一律不碰。
+// 只動標記區塊（<!-- ui:... --> 到 <!-- /ui:... -->）與 <title>；卡片、計算引擎與臨床文字一律不碰。
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -17,7 +17,7 @@ const UI = path.join(__dirname, 'ui');
 
 // 順序與名稱同入口頁
 const PAGES = [
-  { file: 'calc-ten.html', name: '核心十項' },
+  { file: 'calc-ten.html', name: '核心十項', cw: 888 }, // 不同模板：main 920px − 左右 padding 16px
   { file: 'calc-trauma.html', name: '外傷' },
   { file: 'calc-cardio.html', name: '心血管' },
   { file: 'calc-neuro.html', name: '神經' },
@@ -29,6 +29,9 @@ const PAGES = [
 ];
 
 const NOTE = '由 tools/build-ui.js 產生，請勿手改';
+const SITE = '急診臨床小工具';
+// 全站一致的分頁圖示：深藍圓角方塊＋淺藍「算」（data URI，備援網址也不會 404）
+const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2316395b'/%3E%3Ctext x='16' y='22' font-size='18' font-weight='700' text-anchor='middle' fill='%2338bdf8' font-family='sans-serif'%3E%E7%AE%97%3C/text%3E%3C/svg%3E";
 
 function block(tag, body) {
   return `<!-- ui:${tag}：${NOTE} -->\n${body}\n<!-- /ui:${tag} -->`;
@@ -39,7 +42,19 @@ function blockRe(tag) {
 
 function navHtml(current) {
   const links = PAGES.map(p => `<a href="${p.file}"${p.file === current ? ' aria-current="page"' : ''}>${p.name}</a>`).join('');
-  return `<nav class="ui-nav" aria-label="切換分科"><a class="ui-hub" href="../">← 急診小工具</a><a class="ui-home" href="index.html">計算機首頁</a>${links}</nav>`;
+  return `<nav class="ui-nav" aria-label="切換分科"><a class="ui-home" href="index.html">計算機首頁</a>${links}</nav>`;
+}
+
+// <head>：網址列顏色、分頁圖示、頁首對齊用的內容欄寬
+function headHtml(current) {
+  const cw = PAGES.find(p => p.file === current).cw || 950;
+  return `<meta name="theme-color" content="#16395b">\n<link rel="icon" href="${FAVICON}">\n<style>:root{--ui-cw:${cw}px}</style>`;
+}
+
+// 頁首左上的回首頁連結（全站唯一入口）。github.io 備援網址改寫在 ui.js：
+// 頁首不能放 <script>，測試與頁面約定第一段 <script> 是計算引擎。
+function backHtml() {
+  return `<a class="back-home" id="back-home" href="../">← ${SITE}</a>`;
 }
 
 function assetsHtml() {
@@ -57,6 +72,24 @@ function upsert(html, tag, body, insert) {
 }
 
 function renderPage(file, html) {
+  const name = PAGES.find(p => p.file === file).name;
+  if (!/<title>[^<]*<\/title>/.test(html)) throw new Error(`${file}：找不到 <title>`);
+  html = html.replace(/<title>[^<]*<\/title>/, () => `<title>計算機・${name}｜${SITE}</title>`);
+  // CSP 只多放行 data: 圖片，讓內嵌的分頁圖示能顯示（default-src 'none' 會擋掉 favicon）
+  html = html.replace(/(<meta http-equiv="Content-Security-Policy" content=")([^"]*)"/, (m, a, csp) => {
+    if (/img-src data:/.test(csp)) return m;
+    return a + (/img-src 'none'/.test(csp) ? csp.replace("img-src 'none'", 'img-src data:') : csp + '; img-src data:') + '"';
+  });
+  html = upsert(html, 'head', headHtml(file), (h, b) => {
+    const i = h.indexOf('</head>');
+    if (i < 0) throw new Error(`${file}：找不到 </head>`);
+    return h.slice(0, i) + b + '\n' + h.slice(i);
+  });
+  html = upsert(html, 'back', backHtml(), (h, b) => {
+    const i = h.indexOf('<header>');
+    if (i < 0) throw new Error(`${file}：找不到 <header>`);
+    return h.slice(0, i + 8) + '\n' + b + '\n' + h.slice(i + 8);
+  });
   html = upsert(html, 'nav', navHtml(file), (h, b) => {
     const i = h.indexOf('</header>');
     if (i < 0) throw new Error(`${file}：找不到 </header>`);
