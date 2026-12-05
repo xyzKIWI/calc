@@ -6,6 +6,22 @@
   // er.kiwi-ai.uk／pages.dev 的上一層就是急診小工具入口；github.io 版入口在 /ed-tools/
   var hub = d.querySelector('.ui-nav .ui-hub');
   if (hub && location.hostname.endsWith('github.io')) hub.href = '/ed-tools/';
+  // 分科列：手機上把目前分科捲進視野（用 scrollLeft，不帶動整頁垂直捲動），並依可滑方向加邊緣淡出
+  var nav = d.querySelector('.ui-nav');
+  if (nav) {
+    var cur = nav.querySelector('[aria-current="page"]');
+    if (cur) {
+      var nr = nav.getBoundingClientRect(), cr = cur.getBoundingClientRect();
+      if (cr.left < nr.left || cr.right > nr.right) nav.scrollLeft += cr.left - nr.left - (nr.width - cr.width) / 2;
+    }
+    var navHint = function () {
+      nav.classList.toggle('ui-more', nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 2);
+      nav.classList.toggle('ui-less', nav.scrollLeft > 2);
+    };
+    nav.addEventListener('scroll', navHint, { passive: true });
+    window.addEventListener('resize', navHint);
+    navHint();
+  }
   var main = d.querySelector('main');
   if (!main) return;
   var cards = [].slice.call(main.querySelectorAll('section.card[data-slug]'));
@@ -214,7 +230,7 @@
       if (!r) return;
       var vh = window.visualViewport ? visualViewport.height : window.innerHeight;
       var rect = r.getBoundingClientRect();
-      if (rect.bottom > vh - 8 || rect.top < 0) r.scrollIntoView({ block: 'nearest', behavior: smooth });
+      if (rect.bottom > vh - 72 || rect.top < 0) r.scrollIntoView({ block: 'nearest', behavior: smooth });
     }, 250);
   });
   // 數字欄位按 Enter（手機鍵盤的「完成」）等同按「計算」
@@ -240,7 +256,18 @@
     window.scrollTo({ top: 0, behavior: smooth });
   });
   d.body.appendChild(top);
-  function onScroll() { top.classList.toggle('show', window.scrollY > window.innerHeight * 0.8); }
+  // 只在往上捲、且已離頁首 0.8 屏以上時出現；停止捲動 2.5 秒後收起，避免一直蓋住最下方那列選項
+  var lastY = window.scrollY, hideT;
+  function hideTop() {
+    if (top.matches(':hover') || d.activeElement === top) { hideT = setTimeout(hideTop, 2500); return; }
+    top.classList.remove('show');
+  }
+  function onScroll() {
+    var y = window.scrollY;
+    top.classList.toggle('show', y < lastY && y > window.innerHeight * 0.8);
+    lastY = y;
+    clearTimeout(hideT);
+    if (top.classList.contains('show')) hideT = setTimeout(hideTop, 2500);
+  }
   window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
 })();
