@@ -71,8 +71,21 @@ function upsert(html, tag, body, insert) {
   return insert(html, b);
 }
 
-function renderPage(file, html) {
+// 頁尾日期跟入口頁同一個「網頁更新」日：只改入口頁那一行，跑一次本指令就同步到 9 頁
+function pageUpdated(indexHtml) {
+  const m = indexHtml.match(/網頁更新：(\d{4}-\d{2}-\d{2})/);
+  if (!m) throw new Error('index.html：頁尾找不到「網頁更新：YYYY-MM-DD」');
+  return m[1];
+}
+
+function renderPage(file, html, updated) {
   const name = PAGES.find(p => p.file === file).name;
+  if (updated) {
+    const re = /（(?:網頁更新：\d{4}-\d{2}-\d{2}｜)?資料校對：/g;
+    const n = (html.match(re) || []).length;
+    if (n !== 1) throw new Error(`${file}：頁尾「（資料校對：」應出現 1 次，實際 ${n} 次`);
+    html = html.replace(re, () => `（網頁更新：${updated}｜資料校對：`);
+  }
   if (!/<title>[^<]*<\/title>/.test(html)) throw new Error(`${file}：找不到 <title>`);
   html = html.replace(/<title>[^<]*<\/title>/, () => `<title>計算機・${name}｜${SITE}</title>`);
   // CSP 只多放行 data: 圖片，讓內嵌的分頁圖示能顯示（default-src 'none' 會擋掉 favicon）
@@ -148,13 +161,14 @@ function build({ check = false } = {}) {
   const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const pages = {};
   const changed = [];
+  const idxBefore = read('index.html');
+  const updated = pageUpdated(idxBefore);
   for (const p of PAGES) {
     const before = read(p.file);
-    const after = renderPage(p.file, before);
+    const after = renderPage(p.file, before, updated);
     pages[p.file] = after;
     if (after !== before) changed.push(p.file);
   }
-  const idxBefore = read('index.html');
   const idxAfter = renderIndex(idxBefore, pages);
   if (idxAfter !== idxBefore) changed.push('index.html');
   if (!check) {
