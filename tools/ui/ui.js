@@ -115,6 +115,13 @@
       if (!i.hasAttribute('inputmode') && !(i.min !== '' && Number(i.min) < 0)) i.setAttribute('inputmode', 'decimal');
       i.setAttribute('enterkeyhint', 'done');
     });
+    // 欄位名稱連到輸入格：點名稱就能填，報讀軟體也唸得出是哪一格
+    [].forEach.call(card.querySelectorAll('.field'), function (f, n) {
+      var lb = f.querySelector('label'), c = f.querySelectorAll('input,select');
+      if (!lb || lb.htmlFor || c.length !== 1 || lb.contains(c[0])) return;
+      if (!c[0].id) c[0].id = card.id + '-f' + n;
+      lb.htmlFor = c[0].id;
+    });
   });
 
   // ---- 搜尋：計數、找不到時連到入口全站搜尋、目錄同步 ----

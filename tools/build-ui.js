@@ -142,11 +142,26 @@ function cardsOf(html) {
   return out;
 }
 
+// 搜尋別名：名稱裡沒有、但值班時常打的說法（只影響搜尋，不顯示）
+const ALIAS = {
+  'maintenance-fluids-calculations': '4-2-1 點滴',
+  'simplified-pesi-pulmonary-embolism-severity-index': 'sPESI',
+  'acetaminophen-overdose-nac-dosing': '普拿疼 乙醯胺酚 中毒',
+  'ottawa-ankle-rule': '腳踝',
+  'parkland-formula-burns': '燙傷',
+  'rule-nines': '燙傷',
+  'rockall-score-upper-gi-bleeding-complete': '上消化道出血 UGIB',
+  'rockall-score-upper-gi-bleeding-pre-endoscopy': '上消化道出血 UGIB',
+  'west-haven-criteria': '肝昏迷',
+};
+
 function indexData(pages) {
   const rows = [];
   for (const p of PAGES) {
-    for (const c of cardsOf(pages[p.file])) rows.push([p.file, c.slug, c.en, c.zh]);
+    for (const c of cardsOf(pages[p.file])) rows.push([p.file, c.slug, c.en, c.zh, ...(ALIAS[c.slug] ? [ALIAS[c.slug]] : [])]);
   }
+  const missing = Object.keys(ALIAS).filter(s => !rows.some(r => r[1] === s));
+  if (missing.length) throw new Error('搜尋別名對不到計算機：' + missing.join('、'));
   return rows;
 }
 

@@ -72,4 +72,12 @@ describe('入口頁', () => {
       assert.ok(en, `${slug} 缺英文名`);
     }
   });
+
+  test('常用說法搜得到對應的計算機', () => {
+    const rows = JSON.parse(/<script type="application\/json" id="ui-calcs">([\s\S]*?)<\/script>/.exec(html)[1]);
+    for (const [q, slug] of [['4-2-1', 'maintenance-fluids-calculations'], ['sPESI', 'simplified-pesi-pulmonary-embolism-severity-index'],
+      ['普拿疼', 'acetaminophen-overdose-nac-dosing'], ['腳踝', 'ottawa-ankle-rule'], ['敗血症', 'qsofa-quick-sofa-score-sepsis']]) {
+      assert.ok(rows.some(r => r[1] === slug && r.slice(1).join(' ').includes(q)), `${q} → ${slug}`);
+    }
+  });
 });
