@@ -19,9 +19,9 @@ describe('頁面載入', () => {
     });
   }
 
-  test('公開版共 72 個計算機（README：作者本機完整版 73 個，FLACC 因授權未收錄）', () => {
+  test('公開版共 76 個計算機（本機產生器 72 個＋2027-01-01 直接加在 calc-gi.html 的 4 個）', () => {
     const total = PAGES.reduce((n, f) => n + page(f).defs.length, 0);
-    assert.equal(total, 72);
+    assert.equal(total, 76);
     const all = PAGES.flatMap(f => page(f).defs.map(d => d.slug));
     assert.equal(new Set(all).size, all.length, 'slug 不可重複');
     assert.ok(!all.some(s => /flacc/i.test(s)));

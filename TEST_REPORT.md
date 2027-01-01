@@ -231,6 +231,15 @@ Kiwi 提供高醫「Acetaminophen(乙醯胺酚)中毒處理原則」2021/12/09 �
 
 統計：通過 50、已修正 16、疑點（評估後不改）6，合計 72。
 
+### 2027-01-01 新增 4 項（總數 76）
+
+| 計算機 | 依據 | 查證時發現的出入與取捨 |
+|---|---|---|
+| Glasgow-Blatchford | Blatchford 2000；計分表依 Rosen 10e Table 26.2（BUN mg/dL）；判讀依 ESGE 2021、ACG 2021、Stanley 2017 摘要 | 各來源一致。原文全文未取得，權重以 Rosen 與英國 GGC 用藥手冊（mmol/L 版）互相核對 |
+| Alvarado | Alvarado 1986；Rosen 10e Table 79.4；Ohle 2011 | Rosen 表體溫寫「≥37.7°C (99.1°F)」，但 99.1°F 是 37.3°C，攝氏值應為誤植，採 37.3。Tintinalli Table 133-2 反彈痛 2 分、白血球 1 分，與 Rosen 及 Tintinalli Ch 81 內文（反彈痛 1、白血球 2）相反，採後者。原文全文未取得 |
+| 陰離子間隙 | 公式與判讀 Rosen 10e Ch 113；白蛋白校正 Figge 1998 摘要、Tintinalli 9e Ch 15 | 正常上限依檢驗室 10–15 mmol/L 不等，故 10–15 之間不下結論 |
+| 校正鈣 | Rosen 10e Ch 114、Ch 137（係數 0.8）；Payne 1973 摘要 | Payne 原式係數是 1.0，臨床通用與 Rosen 採 0.8；卡片已註明。Rosen Ch 114 另一處寫「0.08 mg/dL per 1.0 g/L … 4 g/L」，4 g/L 應為 4 g/dL 之誤 |
+
 ---
 
 ## 5. 未找到可驗證範例（或只能用次級來源核對）

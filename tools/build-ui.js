@@ -153,6 +153,10 @@ const ALIAS = {
   'rockall-score-upper-gi-bleeding-complete': '上消化道出血 UGIB',
   'rockall-score-upper-gi-bleeding-pre-endoscopy': '上消化道出血 UGIB',
   'west-haven-criteria': '肝昏迷',
+  'glasgow-blatchford-score-gbs': 'UGIB GI bleeding 胃出血 吐血 黑便',
+  'alvarado-score-acute-appendicitis': '盲腸炎 appendicitis',
+  'anion-gap': 'AG 代謝性酸中毒 metabolic acidosis',
+  'calcium-correction-albumin': '低血鈣 高血鈣 corrected calcium',
 };
 
 function indexData(pages) {

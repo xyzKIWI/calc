@@ -162,3 +162,123 @@ describe('testicular-workup-ischemia-suspected-torsion-twist｜TWIST', () => {
     assert.equal(run([1, null, 0, 0, 0]).interpretation, INCOMPLETE);
   });
 });
+
+describe('glasgow-blatchford-score-gbs｜Glasgow-Blatchford', () => {
+  const S = 'glasgow-blatchford-score-gbs';
+  const ZERO = { sex: 'Male', bun: '10', hb: '15', sbp: '130', hr: '80', melena: 'No', syncope: 'No', hepatic: 'No', hf: 'No' };
+  const run = (v = {}, app = 'Yes') => page(F).form(S, { adult_ugib: app, ...ZERO, ...v });
+  const pts = v => Number(run(v).value.replace(' 分', ''));
+  // 出處：Blatchford 2000 計分表（Rosen 10e Table 26.2 轉載，BUN 已換成 mg/dL）
+
+  test('各項權重與切點兩側', () => {
+    assert.equal(pts({}), 0);
+    for (const [bun, p] of [[18.1, 0], [18.2, 2], [22.3, 2], [22.4, 3], [27.9, 3], [28, 4], [69.9, 4], [70, 6]]) assert.equal(pts({ bun: String(bun) }), p, `BUN ${bun}`);
+    for (const [hb, p] of [[13, 0], [12.9, 1], [12, 1], [11.9, 3], [10, 3], [9.9, 6]]) assert.equal(pts({ hb: String(hb) }), p, `男 Hb ${hb}`);
+    for (const [hb, p] of [[12, 0], [11.9, 1], [10, 1], [9.9, 6]]) assert.equal(pts({ sex: 'Female', hb: String(hb) }), p, `女 Hb ${hb}`);
+    for (const [sbp, p] of [[110, 0], [109, 1], [100, 1], [99, 2], [90, 2], [89, 3]]) assert.equal(pts({ sbp: String(sbp) }), p, `SBP ${sbp}`);
+    assert.equal(pts({ hr: '99' }), 0);
+    assert.equal(pts({ hr: '100' }), 1);
+    assert.equal(pts({ melena: 'Yes' }), 1);
+    for (const k of ['syncope', 'hepatic', 'hf']) assert.equal(pts({ [k]: 'Yes' }), 2, k);
+  });
+
+  test('滿分 23 分', () => {
+    assert.equal(pts({ bun: '80', hb: '7', sbp: '80', hr: '120', melena: 'Yes', syncope: 'Yes', hepatic: 'Yes', hf: 'Yes' }), 23);
+  });
+
+  test('判讀：1 分可考慮門診、2 分不可、7 分加註內視鏡治療', () => {
+    assert.match(run({ melena: 'Yes' }).interpretation, /^0–1 分：極低風險/);
+    assert.match(run({ syncope: 'Yes' }).interpretation, /^≥2 分：不屬於/);
+    assert.doesNotMatch(run({ hb: '9' }).interpretation, /≥7 分/);
+    assert.match(run({ hb: '9', melena: 'Yes' }).interpretation, /≥7 分是預測需要內視鏡治療/);
+  });
+
+  test('不適用、缺值、單位填錯都不給分數', () => {
+    assert.equal(run({}, 'No').value, '—');
+    assert.equal(run({ hb: '' }).value, '—');
+    assert.equal(run({ hb: '120' }).value, '—'); // g/L 誤填
+    assert.equal(page(F).form(S, { ...ZERO }).value, '—');
+  });
+});
+
+describe('alvarado-score-acute-appendicitis｜Alvarado', () => {
+  const S = 'alvarado-score-acute-appendicitis';
+  const run = a => page(F).score(S, a);
+
+  test('權重：右下腹壓痛與白血球各 2 分，其餘 1 分，滿分 10', () => {
+    // 出處：Alvarado 1986（Rosen 10e Table 79.4 轉載）
+    const weights = [1, 1, 1, 2, 1, 1, 2, 1];
+    weights.forEach((w, i) => assert.equal(run(weights.map((_, j) => (i === j ? 1 : 0))).value, `${w} 分`, `第 ${i} 題`));
+    assert.equal(run(weights.map(() => 1)).value, '10 分');
+  });
+
+  test('分層：4／5／7／9 分', () => {
+    assert.match(run([0, 0, 0, 1, 0, 0, 1, 0]).interpretation, /^0–4 分.*不可單靠分數排除/);
+    assert.match(run([1, 0, 0, 1, 0, 0, 1, 0]).interpretation, /^5–6 分/);
+    assert.match(run([1, 1, 0, 1, 0, 0, 1, 0]).interpretation, /^5–6 分/);
+    assert.match(run([1, 1, 1, 1, 0, 0, 1, 0]).interpretation, /^7–8 分/);
+    assert.match(run([1, 1, 1, 1, 1, 1, 1, 0]).interpretation, /^9–10 分/);
+  });
+
+  test('體溫切點 37.3 °C；缺值不計分', () => {
+    assert.match(page(F).def(S).items[5].label_en, /37\.3/);
+    assert.equal(run([1, 1, 1, 1, 1, 1, 1, null]).interpretation, INCOMPLETE);
+  });
+});
+
+describe('anion-gap｜陰離子間隙', () => {
+  const S = 'anion-gap';
+  const run = (na, cl, hco3, alb = '') => page(F).form(S, { na: String(na), cl: String(cl), hco3: String(hco3), alb: String(alb) });
+
+  test('AG = Na − Cl − HCO₃；白蛋白可不填', () => {
+    const o = run(140, 104, 24);
+    assert.equal(o.value, 'AG 12.0 mmol/L');
+    assert.match(o.interpretation, /^10–15/);
+    assert.match(o.interpretation, /未填白蛋白/);
+  });
+
+  test('白蛋白每低 1 g/dL 加 2.5（Figge 1998）：低白蛋白蓋掉的高 AG 要抓出來', () => {
+    const o = run(140, 106, 22, 2);
+    assert.equal(o.value, 'AG 12.0 mmol/L；白蛋白校正 AG 17.0 mmol/L');
+    assert.match(o.interpretation, /^以校正值判讀：>15/);
+    assert.doesNotMatch(o.interpretation, /未填白蛋白/);
+  });
+
+  test('切點兩側', () => {
+    assert.match(run(140, 100, 25).interpretation, /^10–15/); // 15
+    assert.match(run(140.1, 100, 25).interpretation, /^>15/); // 15.1
+    assert.match(run(140, 105, 25).interpretation, /^未升高/); // 10
+    assert.match(run(140, 105, 25).interpretation, /不能排除乳酸中毒/);
+  });
+
+  test('缺 Na／Cl／HCO₃ 或白蛋白填成 g/L 都不給結果', () => {
+    assert.equal(run('', 104, 24).value, '—');
+    assert.equal(run(140, 104, '').value, '—');
+    assert.equal(run(140, 104, 24, 40).value, '—');
+  });
+});
+
+describe('calcium-correction-albumin｜校正鈣', () => {
+  const S = 'calcium-correction-albumin';
+  const run = (ca, alb) => page(F).form(S, { ca: String(ca), alb: String(alb) });
+
+  test('校正鈣 = 總鈣 + 0.8 × (4 − 白蛋白)（Rosen Ch 137）', () => {
+    assert.equal(run(7.6, 2).value, '校正鈣 9.2 mg/dL');
+    assert.equal(run(9, 4).value, '校正鈣 9.0 mg/dL');
+    assert.equal(run(10, 5).value, '校正鈣 9.2 mg/dL');
+  });
+
+  test('切點兩側與游離鈣提醒', () => {
+    assert.match(run(8.4, 4).interpretation, /^<8\.5/);
+    assert.match(run(8.5, 4).interpretation, /^8\.5–10\.5/);
+    assert.match(run(10.5, 4).interpretation, /^8\.5–10\.5/);
+    assert.match(run(10.6, 4).interpretation, /^>10\.5/);
+    assert.match(run(14.1, 4).interpretation, /^>14/);
+    assert.match(run(9, 4).interpretation, /游離鈣/);
+  });
+
+  test('缺白蛋白、鈣填成 mmol/L 都不給結果', () => {
+    assert.equal(run(8, '').value, '—');
+    assert.equal(run(2.1, 4).value, '—');
+  });
+});
